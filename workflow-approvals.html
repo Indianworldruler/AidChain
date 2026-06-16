@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workflow Approvals</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Workflow Approvals</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Workflow Approval Center</h1>
+
+    <div id="userInfo"></div>
+
+    <div class="table-container">
+
+        <h2>Approval Queue</h2>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>Request ID</th>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Current Status</th>
+                <th>Created By</th>
+                <th>Approval Action</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="approvalQueue"></tbody>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Approval History</h2>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>Timestamp</th>
+                <th>Request</th>
+                <th>Decision</th>
+                <th>Approved By</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="approvalHistory"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href = "index.html";
+}
+
+document.getElementById("userInfo").innerHTML =
+`<h3>Logged in as: ${currentUser.name} (${currentUser.role})</h3>`;
+
+const isManager = currentUser.role === "Manager";
+
+if(!isManager){
+    alert("Only Manager can access approvals.");
+    window.location.href = "index.html";
+}
+
+function getRequests(){
+    return JSON.parse(localStorage.getItem("aidRequests")) || [];
+}
+
+function saveRequests(data){
+    localStorage.setItem("aidRequests", JSON.stringify(data));
+}
+
+function getApprovals(){
+    return JSON.parse(localStorage.getItem("approvals")) || [];
+}
+
+function saveApprovals(data){
+    localStorage.setItem("approvals", JSON.stringify(data));
+}
+
+function addNotification(message){
+    const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+    notifications.push({
+        id: Date.now(),
+        message,
+        timestamp: new Date().toLocaleString()
+    });
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+function addAuditLog(action){
+    const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+    logs.push({
+        timestamp: new Date().toLocaleString(),
+        action
+    });
+    localStorage.setItem("auditLogs", JSON.stringify(logs));
+}
+
+function approveRequest(id){
+
+    const requests = getRequests();
+    const request = requests.find(r => r.id === id);
+    if(!request) return;
+
+    request.status = "Approved";
+    saveRequests(requests);
+
+    const approvals = getApprovals();
+
+    approvals.push({
+        requestId: id,
+        title: request.title,
+        status: "Approved",
+        approvedBy: currentUser.name,
+        timestamp: new Date().toLocaleString()
+    });
+
+    saveApprovals(approvals);
+
+    addNotification("Request Approved: " + request.title);
+    addAuditLog(currentUser.name + " approved request " + request.title);
+
+    loadApprovalQueue();
+    loadApprovalHistory();
+}
+
+function rejectRequest(id){
+
+    const requests = getRequests();
+    const request = requests.find(r => r.id === id);
+    if(!request) return;
+
+    request.status = "Rejected";
+    saveRequests(requests);
+
+    const approvals = getApprovals();
+
+    approvals.push({
+        requestId: id,
+        title: request.title,
+        status: "Rejected",
+        approvedBy: currentUser.name,
+        timestamp: new Date().toLocaleString()
+    });
+
+    saveApprovals(approvals);
+
+    addNotification("Request Rejected: " + request.title);
+    addAuditLog(currentUser.name + " rejected request " + request.title);
+
+    loadApprovalQueue();
+    loadApprovalHistory();
+}
+
+function loadApprovalQueue(){
+
+    const queue = document.getElementById("approvalQueue");
+    queue.innerHTML = "";
+
+    const requests = getRequests();
+
+    requests.forEach(request => {
+
+        if(request.status === "Pending"){
+
+            queue.innerHTML += `
+            <tr>
+                <td>${request.id}</td>
+                <td>${request.title}</td>
+                <td>${request.priority}</td>
+                <td>${request.status}</td>
+                <td>${request.createdBy}</td>
+                <td>
+                    <button onclick="approveRequest(${request.id})">Approve</button>
+                    <button onclick="rejectRequest(${request.id})">Reject</button>
+                </td>
+            </tr>`;
+        }
+
+    });
+}
+
+function loadApprovalHistory(){
+
+    const table = document.getElementById("approvalHistory");
+    table.innerHTML = "";
+
+    const approvals = getApprovals();
+
+    approvals.slice().reverse().forEach(item => {
+
+        table.innerHTML += `
+        <tr>
+            <td>${item.timestamp}</td>
+            <td>${item.title}</td>
+            <td>${item.status}</td>
+            <td>${item.approvedBy}</td>
+        </tr>`;
+    });
+}
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href = "index.html";
+}
+
+loadApprovalQueue();
+loadApprovalHistory();
+
+</script>
+
+</body>
+</html>

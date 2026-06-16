@@ -1,0 +1,14 @@
+version: "3.9"
+
+services:
+
+  aidchain:
+
+    build: .
+
+    container_name: aidchain-app
+
+    ports:
+      - "80:80"
+
+    restart: unless-stopped

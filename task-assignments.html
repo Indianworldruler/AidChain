@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Assignments</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Task Assignments</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Task Assignment Management</h1>
+
+    <div id="userInfo"></div>
+
+    <div id="assignmentSection" class="form-section">
+
+        <h2>Assign Work To Staff</h2>
+
+        <form id="assignmentForm">
+
+            <label>Select Aid Request</label>
+            <select id="requestSelect" required></select>
+
+            <label>Select Staff Member</label>
+            <select id="staffSelect" required></select>
+
+            <label>Assignment Notes</label>
+            <textarea id="notes"></textarea>
+
+            <button type="submit">Assign Task</button>
+
+        </form>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Task Assignments</h2>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>ID</th>
+                <th>Task</th>
+                <th>Assigned To</th>
+                <th>Assigned By</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th>Date</th>
+                <th>Actions</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="assignmentTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+document.getElementById("userInfo").innerHTML=
+`<h3>Logged in as: ${currentUser.name} (${currentUser.role})</h3>`;
+
+const isAdmin = currentUser.role === "Admin";
+const isManager = currentUser.role === "Manager";
+const isStaff = currentUser.role === "Staff";
+
+if(isStaff){
+    document.getElementById("assignmentSection").style.display="none";
+}
+
+function getAssignments(){
+    return JSON.parse(localStorage.getItem("assignments")) || [];
+}
+
+function saveAssignments(data){
+    localStorage.setItem("assignments", JSON.stringify(data));
+}
+
+function getRequests(){
+    return JSON.parse(localStorage.getItem("aidRequests")) || [];
+}
+
+function getUsers(){
+    return JSON.parse(localStorage.getItem("users")) || [];
+}
+
+function addNotification(message){
+    const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+    notifications.push({
+        id: Date.now(),
+        message,
+        timestamp: new Date().toLocaleString()
+    });
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+function addAuditLog(action){
+    const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+    logs.push({
+        timestamp: new Date().toLocaleString(),
+        action
+    });
+    localStorage.setItem("auditLogs", JSON.stringify(logs));
+}
+
+function loadDropdowns(){
+
+    const requestSelect = document.getElementById("requestSelect");
+    const staffSelect = document.getElementById("staffSelect");
+
+    requestSelect.innerHTML="";
+    staffSelect.innerHTML="";
+
+    const requests = getRequests();
+
+    requests.forEach(request=>{
+        requestSelect.innerHTML += `
+        <option value="${request.title}">${request.title}</option>
+        `;
+    });
+
+    const staffMembers = getUsers().filter(u => u.role === "Staff");
+
+    staffMembers.forEach(staff=>{
+        staffSelect.innerHTML += `
+        <option value="${staff.name}">${staff.name}</option>
+        `;
+    });
+
+}
+
+document.getElementById("assignmentForm")?.addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    const assignments = getAssignments();
+
+    const assignment = {
+        id: Date.now(),
+        taskTitle: document.getElementById("requestSelect").value,
+        assignedTo: document.getElementById("staffSelect").value,
+        assignedBy: currentUser.name,
+        notes: document.getElementById("notes").value,
+        status: "Pending",
+        assignedAt: new Date().toLocaleString()
+    };
+
+    assignments.push(assignment);
+
+    saveAssignments(assignments);
+
+    addNotification("Task assigned to " + assignment.assignedTo + ": " + assignment.taskTitle);
+    addAuditLog(currentUser.name + " assigned " + assignment.taskTitle + " to " + assignment.assignedTo);
+
+    document.getElementById("assignmentForm").reset();
+
+    loadAssignments();
+});
+
+function updateStatus(id, status){
+
+    const assignments = getAssignments();
+
+    const assignment = assignments.find(a => a.id === id);
+    if(!assignment) return;
+
+    assignment.status = status;
+
+    saveAssignments(assignments);
+
+    addNotification(assignment.taskTitle + " updated to " + status);
+    addAuditLog(currentUser.name + " updated task status to " + status);
+
+    loadAssignments();
+}
+
+function deleteAssignment(id){
+
+    if(!isAdmin) return;
+    if(!confirm("Delete assignment?")) return;
+
+    let assignments = getAssignments();
+
+    const item = assignments.find(a => a.id === id);
+
+    assignments = assignments.filter(a => a.id !== id);
+
+    saveAssignments(assignments);
+
+    addNotification("Assignment deleted: " + item.taskTitle);
+    addAuditLog(currentUser.name + " deleted assignment " + item.taskTitle);
+
+    loadAssignments();
+}
+
+function loadAssignments(){
+
+    const table = document.getElementById("assignmentTable");
+    table.innerHTML = "";
+
+    let assignments = getAssignments();
+
+    if(isStaff){
+        assignments = assignments.filter(a => a.assignedTo === currentUser.name);
+    }
+
+    assignments.forEach(item => {
+
+        let actions = "";
+
+        if(isStaff){
+            actions = `
+                <button onclick="updateStatus(${item.id},'In Progress')">Start</button>
+                <button onclick="updateStatus(${item.id},'Completed')">Complete</button>
+            `;
+        }
+
+        if(isAdmin){
+            actions = `
+                <button onclick="deleteAssignment(${item.id})">Delete</button>
+            `;
+        }
+
+        table.innerHTML += `
+        <tr>
+            <td>${item.id}</td>
+            <td>${item.taskTitle}</td>
+            <td>${item.assignedTo}</td>
+            <td>${item.assignedBy}</td>
+            <td>${item.status}</td>
+            <td>${item.notes || "-"}</td>
+            <td>${item.assignedAt}</td>
+            <td>${actions}</td>
+        </tr>`;
+    });
+}
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href="index.html";
+}
+
+loadDropdowns();
+loadAssignments();
+
+</script>
+
+</body>
+</html>

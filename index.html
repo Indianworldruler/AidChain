@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AidChain Login</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <h1>AidChain</h1>
+        <h3>Humanitarian Aid Management System</h3>
+
+        <form id="loginForm">
+
+            <label>Email</label>
+            <input type="email" id="email" required>
+
+            <label>Password</label>
+            <input type="password" id="password" required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <div class="center">
+            <a href="register.html">Create New Account</a>
+        </div>
+
+        <div id="message"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+if(!localStorage.getItem("users")){
+
+}
+
+if(!localStorage.getItem("aidRequests")){
+    localStorage.setItem("aidRequests",JSON.stringify([]));
+}
+
+if(!localStorage.getItem("assignments")){
+    localStorage.setItem("assignments",JSON.stringify([]));
+}
+
+if(!localStorage.getItem("approvals")){
+    localStorage.setItem("approvals",JSON.stringify([]));
+}
+
+if(!localStorage.getItem("notifications")){
+    localStorage.setItem("notifications",JSON.stringify([]));
+}
+
+if(!localStorage.getItem("auditLogs")){
+    localStorage.setItem("auditLogs",JSON.stringify([]));
+}
+
+function addAuditLog(action){
+
+    const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+
+    logs.push({
+        timestamp:new Date().toLocaleString(),
+        action:action
+    });
+
+    localStorage.setItem("auditLogs",JSON.stringify(logs));
+
+}
+
+document.getElementById("loginForm").addEventListener("submit",function(e){
+
+    e.preventDefault();
+
+    const email=document.getElementById("email").value;
+    const password=document.getElementById("password").value;
+
+    const users=JSON.parse(localStorage.getItem("users"));
+
+    const user=users.find(u=>u.email===email && u.password===password);
+
+    if(!user){
+
+        document.getElementById("message").innerHTML=
+        "<p class='error'>Invalid Credentials</p>";
+
+        return;
+
+    }
+
+    localStorage.setItem("currentUser",JSON.stringify(user));
+
+    addAuditLog(user.name + " logged into the system");
+
+    if(user.role==="Admin"){
+        window.location.href="admin-dashboard.html";
+    }
+
+    if(user.role==="Manager"){
+        window.location.href="manager-dashboard.html";
+    }
+
+    if(user.role==="Staff"){
+        window.location.href="staff-dashboard.html";
+    }
+
+});
+
+</script>
+
+</body>
+</html>

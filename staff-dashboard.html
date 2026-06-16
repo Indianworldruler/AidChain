@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>AidChain - Staff Dashboard</h2>
+
+    <div class="nav-links">
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="page">
+
+    <h1>Staff Work Dashboard</h1>
+
+    <div id="welcomeSection"></div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>My Tasks</h2>
+            <h1 id="myTasks">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Pending</h2>
+            <h1 id="pendingTasks">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Completed</h2>
+            <h1 id="completedTasks">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Notifications</h2>
+            <h1 id="notificationCount">0</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Assigned Tasks</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="taskTable"></tbody>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Recent Notifications</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+
+            <tbody id="notificationTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+if(currentUser.role !== "Staff"){
+    alert("Unauthorized Access");
+    window.location.href="index.html";
+}
+
+document.getElementById("welcomeSection").innerHTML=
+`<h2>Welcome ${currentUser.name}</h2><p>Role: ${currentUser.role}</p>`;
+
+function getAssignments(){
+    return JSON.parse(localStorage.getItem("assignments")) || [];
+}
+
+function saveAssignments(data){
+    localStorage.setItem("assignments", JSON.stringify(data));
+}
+
+function addAuditLog(action){
+    const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+    logs.push({ timestamp: new Date().toLocaleString(), action });
+    localStorage.setItem("auditLogs", JSON.stringify(logs));
+}
+
+function addNotification(message){
+    const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+    notifications.push({
+        id: Date.now(),
+        message,
+        timestamp: new Date().toLocaleString()
+    });
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+
+function updateTaskStatus(id, status){
+    const assignments = getAssignments();
+
+    const task = assignments.find(a => a.id === id);
+    if(!task) return;
+
+    task.status = status;
+
+    saveAssignments(assignments);
+
+    addAuditLog(currentUser.name + " completed task " + task.taskTitle);
+    addNotification("Task Completed: " + task.taskTitle);
+
+    loadTasks();
+}
+
+function loadTasks(){
+
+    const assignments = getAssignments();
+
+    const myAssignments = assignments.filter(
+        a => a.assignedTo === currentUser.name
+    );
+
+    document.getElementById("myTasks").innerText = myAssignments.length;
+
+    document.getElementById("pendingTasks").innerText =
+        myAssignments.filter(a => a.status !== "Completed").length;
+
+    document.getElementById("completedTasks").innerText =
+        myAssignments.filter(a => a.status === "Completed").length;
+
+    const taskTable = document.getElementById("taskTable");
+    taskTable.innerHTML = "";
+
+    myAssignments.forEach(item => {
+
+        let actionBtn = "";
+
+        if(item.status !== "Completed"){
+            actionBtn = `<button onclick="updateTaskStatus(${item.id}, 'Completed')">Complete</button>`;
+        }
+
+        taskTable.innerHTML += `
+        <tr>
+            <td>${item.taskTitle || "-"}</td>
+            <td>${item.status || "Pending"}</td>
+            <td>${actionBtn}</td>
+        </tr>`;
+    });
+
+}
+
+function loadNotifications(){
+
+    const table = document.getElementById("notificationTable");
+    table.innerHTML = "";
+
+    const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+
+    document.getElementById("notificationCount").innerText = notifications.length;
+
+    notifications
+    .slice()
+    .reverse()
+    .slice(0,10)
+    .forEach(item => {
+
+        table.innerHTML += `
+        <tr>
+            <td>${item.timestamp || "-"}</td>
+            <td>${item.message}</td>
+        </tr>`;
+    });
+
+}
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href="index.html";
+}
+
+loadTasks();
+loadNotifications();
+
+</script>
+
+</body>
+</html>

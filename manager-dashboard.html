@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manager Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>AidChain - Manager Dashboard</h2>
+
+    <div class="nav-links">
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="page">
+
+    <h1>Manager Operations Dashboard</h1>
+
+    <div id="welcomeSection"></div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Total Requests</h2>
+            <h1 id="totalRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Assigned Tasks</h2>
+            <h1 id="assignedTasks">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Staff Members</h2>
+            <h1 id="staffCount">0</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Request Status Summary</h2>
+
+        <table>
+            <tr>
+                <th>Status</th>
+                <th>Count</th>
+            </tr>
+
+            <tr>
+                <td>Pending</td>
+                <td id="pendingCount">0</td>
+            </tr>
+
+            <tr>
+                <td>Approved</td>
+                <td id="approvedCount">0</td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Recent Notifications</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+            <tbody id="notificationTable"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+if(currentUser.role !== "Manager"){
+    alert("Unauthorized Access");
+    window.location.href="index.html";
+}
+
+document.getElementById("welcomeSection").innerHTML =
+`<h2>Welcome ${currentUser.name}</h2><p>Role: ${currentUser.role}</p>`;
+
+const requests = JSON.parse(localStorage.getItem("aidRequests")) || [];
+const assignments = JSON.parse(localStorage.getItem("assignments")) || [];
+const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+const users = JSON.parse(localStorage.getItem("users")) || [];
+
+document.getElementById("totalRequests").innerText = requests.length;
+document.getElementById("assignedTasks").innerText = assignments.length;
+document.getElementById("staffCount").innerText = users.filter(u => u.role === "Staff").length;
+
+document.getElementById("pendingCount").innerText =
+requests.filter(r => r.status === "Pending").length;
+
+document.getElementById("approvedCount").innerText =
+requests.filter(r => r.status === "Approved").length;
+
+const notificationTable = document.getElementById("notificationTable");
+
+notifications.slice().reverse().slice(0,10).forEach(item=>{
+notificationTable.innerHTML += `
+<tr>
+<td>${item.timestamp || "-"}</td>
+<td>${item.message}</td>
+</tr>`;
+});
+
+function logout(){
+localStorage.removeItem("currentUser");
+window.location.href="index.html";
+}
+
+</script>
+
+</body>
+</html>

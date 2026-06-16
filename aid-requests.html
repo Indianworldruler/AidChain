@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aid Requests</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Aid Requests</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Aid Request Management</h1>
+
+    <div id="userInfo"></div>
+
+    <div id="requestFormSection" class="form-section">
+
+        <h2>Create Aid Request</h2>
+
+        <form id="requestForm">
+
+            <label>Request Title</label>
+            <input type="text" id="title" required>
+
+            <label>Description</label>
+            <textarea id="description" required></textarea>
+
+            <label>Priority</label>
+            <select id="priority">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+            </select>
+
+            <label>Location</label>
+            <input type="text" id="location" required>
+
+            <label>Beneficiaries</label>
+            <input type="number" id="beneficiaries" required>
+
+            <button type="submit">Create Request</button>
+
+        </form>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>All Aid Requests</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Location</th>
+                    <th>Beneficiaries</th>
+                    <th>Created By</th>
+                    <th>Created On</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="requestTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href = "index.html";
+}
+
+document.getElementById("userInfo").innerHTML =
+`<h3>Logged in as: ${currentUser.name} (${currentUser.role})</h3>`;
+
+/* ONLY STAFF cannot create */
+if(currentUser.role === "Staff"){
+    document.getElementById("requestFormSection").style.display = "none";
+}
+
+function getRequests(){
+    return JSON.parse(localStorage.getItem("aidRequests")) || [];
+}
+
+function saveRequests(data){
+    localStorage.setItem("aidRequests", JSON.stringify(data));
+}
+
+function addAuditLog(action){
+    const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+    logs.push({
+        timestamp: new Date().toLocaleString(),
+        action
+    });
+    localStorage.setItem("auditLogs", JSON.stringify(logs));
+}
+
+function addNotification(message){
+    const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+    notifications.push({
+        id: Date.now(),
+        message,
+        timestamp: new Date().toLocaleString()
+    });
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+document.getElementById("requestForm")?.addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    const requests = getRequests();
+
+    const request = {
+        id: Date.now(),
+        title: document.getElementById("title").value,
+        description: document.getElementById("description").value,
+        priority: document.getElementById("priority").value,
+        location: document.getElementById("location").value,
+        beneficiaries: document.getElementById("beneficiaries").value,
+        status: "Pending",
+        createdBy: currentUser.name,
+        createdAt: new Date().toLocaleString()
+    };
+
+    requests.push(request);
+    saveRequests(requests);
+
+    addNotification("Aid Request Created: " + request.title);
+    addAuditLog(currentUser.name + " created aid request: " + request.title);
+
+    alert("Aid Request Created");
+
+    document.getElementById("requestForm").reset();
+
+    loadRequests();
+});
+
+/* STATUS LOGIC (ONLY STAFF CAN COMPLETE) */
+function updateStatus(id, status){
+
+    const requests = getRequests();
+
+    const item = requests.find(r => r.id === id);
+    if(!item) return;
+
+    if(status === "Approved" && currentUser.role !== "Manager") return;
+    if(status === "Completed" && currentUser.role !== "Staff") return;
+
+    item.status = status;
+
+    saveRequests(requests);
+
+    addNotification("Request " + item.title + " → " + status);
+    addAuditLog(currentUser.name + " changed status of " + item.title);
+
+    loadRequests();
+}
+
+/* DELETE REMOVED FROM HERE (NOT ALLOWED IN YOUR RULES) */
+
+function loadRequests(){
+
+    const table = document.getElementById("requestTable");
+    table.innerHTML = "";
+
+    const requests = getRequests();
+
+    requests.forEach(request => {
+
+        let buttons = "";
+
+        /* ONLY MANAGER CAN APPROVE */
+        if(currentUser.role === "Manager"){
+            buttons += `
+                <button onclick="updateStatus(${request.id},'Approved')">Approve</button>
+            `;
+        }
+
+        /* ONLY STAFF CAN COMPLETE */
+        if(currentUser.role === "Staff"){
+            buttons += `
+                <button onclick="updateStatus(${request.id},'Completed')">Complete</button>
+            `;
+        }
+
+        table.innerHTML += `
+        <tr>
+            <td>${request.id}</td>
+            <td>${request.title}</td>
+            <td>${request.description}</td>
+            <td>${request.priority}</td>
+            <td>${request.status}</td>
+            <td>${request.location}</td>
+            <td>${request.beneficiaries}</td>
+            <td>${request.createdBy}</td>
+            <td>${request.createdAt}</td>
+            <td>${buttons}</td>
+        </tr>`;
+    });
+}
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href = "index.html";
+}
+
+loadRequests();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Notifications Center</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="reports.html">Reports</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Notifications Center</h1>
+
+    <div class="table-container">
+
+        <button onclick="clearNotifications()">
+            Clear All Notifications
+        </button>
+
+        <br><br>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Message</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="notificationTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser =
+JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+function loadNotifications(){
+
+const table =
+document.getElementById("notificationTable");
+
+table.innerHTML="";
+
+const notifications =
+JSON.parse(
+localStorage.getItem("notifications")
+) || [];
+
+notifications
+.slice()
+.reverse()
+.forEach(item=>{
+
+table.innerHTML +=
+`
+<tr>
+
+<td>${item.id}</td>
+
+<td>${item.timestamp}</td>
+
+<td>${item.message}</td>
+
+</tr>
+`;
+
+});
+
+}
+
+function clearNotifications(){
+
+if(!confirm("Clear all notifications?")){
+    return;
+}
+
+localStorage.setItem(
+"notifications",
+JSON.stringify([])
+);
+
+loadNotifications();
+
+}
+
+function logout(){
+
+localStorage.removeItem("currentUser");
+
+window.location.href="index.html";
+
+}
+
+loadNotifications();
+
+</script>
+
+</body>
+</html>

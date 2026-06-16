@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports & Analytics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Reports & Analytics</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Reports & Analytics</h1>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Total Requests</h2>
+            <h1 id="totalRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Approved</h2>
+            <h1 id="approvedRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Completed</h2>
+            <h1 id="completedRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Pending</h2>
+            <h1 id="pendingRequests">0</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Request Analytics</h2>
+
+        <table>
+
+            <tr>
+                <th>Metric</th>
+                <th>Value</th>
+            </tr>
+
+            <tr>
+                <td>Total Aid Requests</td>
+                <td id="metricTotal"></td>
+            </tr>
+
+            <tr>
+                <td>Total Assignments</td>
+                <td id="metricAssignments"></td>
+            </tr>
+
+            <tr>
+                <td>Total Users</td>
+                <td id="metricUsers"></td>
+            </tr>
+
+            <tr>
+                <td>Completion Rate</td>
+                <td id="metricCompletion"></td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Request Details Report</h2>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Location</th>
+                <th>Beneficiaries</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="reportTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+if(currentUser.role !== "Manager"){
+    alert("Unauthorized Access");
+    window.location.href="index.html";
+}
+
+const requests = JSON.parse(localStorage.getItem("aidRequests")) || [];
+const assignments = JSON.parse(localStorage.getItem("assignments")) || [];
+const users = JSON.parse(localStorage.getItem("users")) || [];
+
+const total = requests.length;
+const approved = requests.filter(r => r.status === "Approved").length;
+const completed = requests.filter(r => r.status === "Completed").length;
+const pending = requests.filter(r => r.status === "Pending").length;
+
+document.getElementById("totalRequests").innerText = total;
+document.getElementById("approvedRequests").innerText = approved;
+document.getElementById("completedRequests").innerText = completed;
+document.getElementById("pendingRequests").innerText = pending;
+
+document.getElementById("metricTotal").innerText = total;
+document.getElementById("metricAssignments").innerText = assignments.length;
+document.getElementById("metricUsers").innerText = users.length;
+
+const completionRate = total === 0 ? 0 : ((completed / total) * 100).toFixed(2);
+document.getElementById("metricCompletion").innerText = completionRate + "%";
+
+const table = document.getElementById("reportTable");
+table.innerHTML = "";
+
+requests.forEach(request => {
+
+    table.innerHTML += `
+    <tr>
+        <td>${request.title}</td>
+        <td>${request.priority}</td>
+        <td>${request.status}</td>
+        <td>${request.location}</td>
+        <td>${request.beneficiaries}</td>
+    </tr>`;
+});
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href="index.html";
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Monitoring</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - System Monitoring</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>System Monitoring Dashboard</h1>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Application Status</h2>
+            <h1 id="appStatus">ONLINE</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Current User</h2>
+            <h1 id="currentUserName">-</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Total Users</h2>
+            <h1 id="totalUsers">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Total Requests</h2>
+            <h1 id="totalRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Total Assignments</h2>
+            <h1 id="totalAssignments">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Notifications</h2>
+            <h1 id="totalNotifications">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Audit Logs</h2>
+            <h1 id="totalLogs">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Approvals</h2>
+            <h1 id="totalApprovals">0</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>System Metrics</h2>
+
+        <table>
+
+            <tr>
+                <th>Metric</th>
+                <th>Value</th>
+            </tr>
+
+            <tr>
+                <td>Frontend Technology</td>
+                <td>HTML / CSS / JavaScript</td>
+            </tr>
+
+            <tr>
+                <td>Storage Layer</td>
+                <td>Browser LocalStorage</td>
+            </tr>
+
+            <tr>
+                <td>Authentication</td>
+                <td>Role Based Access Control</td>
+            </tr>
+
+            <tr>
+                <td>Application State</td>
+                <td id="systemState">Healthy</td>
+            </tr>
+
+            <tr>
+                <td>Current Date & Time</td>
+                <td id="currentTime"></td>
+            </tr>
+
+            <tr>
+                <td>Browser</td>
+                <td id="browserInfo"></td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Module Status</h2>
+
+        <table>
+
+            <tr><td>User Authentication</td><td>Operational</td></tr>
+            <tr><td>Aid Requests</td><td>Operational</td></tr>
+            <tr><td>Task Assignment</td><td>Operational</td></tr>
+            <tr><td>Workflow Approval</td><td>Operational</td></tr>
+            <tr><td>Reports & Analytics</td><td>Operational</td></tr>
+            <tr><td>Notifications</td><td>Operational</td></tr>
+            <tr><td>Audit Logs</td><td>Operational</td></tr>
+            <tr><td>Monitoring Dashboard</td><td>Operational</td></tr>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+document.getElementById("currentUserName").innerText = currentUser.name;
+
+const users = JSON.parse(localStorage.getItem("users")) || [];
+const requests = JSON.parse(localStorage.getItem("aidRequests")) || [];
+const assignments = JSON.parse(localStorage.getItem("assignments")) || [];
+const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+const logs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+const approvals = JSON.parse(localStorage.getItem("approvals")) || [];
+
+document.getElementById("totalUsers").innerText = users.length;
+document.getElementById("totalRequests").innerText = requests.length;
+document.getElementById("totalAssignments").innerText = assignments.length;
+document.getElementById("totalNotifications").innerText = notifications.length;
+document.getElementById("totalLogs").innerText = logs.length;
+document.getElementById("totalApprovals").innerText = approvals.length;
+
+document.getElementById("currentTime").innerText = new Date().toLocaleString();
+
+document.getElementById("browserInfo").innerText = navigator.userAgent;
+
+function evaluateSystemHealth(){
+    let status = "Healthy";
+
+    if(users.length === 0){
+        status = "No Users Found";
+    }
+
+    document.getElementById("systemState").innerText = status;
+}
+
+function refreshClock(){
+    document.getElementById("currentTime").innerText = new Date().toLocaleString();
+}
+
+setInterval(refreshClock, 1000);
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href="index.html";
+}
+
+evaluateSystemHealth();
+
+</script>
+
+</body>
+</html>

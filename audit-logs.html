@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Logs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+
+    <h2>AidChain - Audit Logs</h2>
+
+    <div class="nav-links">
+
+        <a href="admin-dashboard.html">Dashboard</a>
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="workflow-approvals.html">Approvals</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+
+    </div>
+
+</div>
+
+<div class="page">
+
+    <h1>Audit Logs</h1>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Total Logs</h2>
+            <h1 id="totalLogs">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Today's Logs</h2>
+            <h1 id="todayLogs">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Current User</h2>
+            <h1 id="currentUserName">-</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <button onclick="clearLogs()">
+            Clear Audit Logs
+        </button>
+
+        <button onclick="exportLogs()">
+            Export Logs
+        </button>
+
+        <br><br>
+
+        <table>
+
+            <thead>
+
+            <tr>
+
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Activity</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody id="auditTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser =
+JSON.parse(
+    localStorage.getItem("currentUser")
+);
+
+if(!currentUser){
+
+    window.location.href =
+    "index.html";
+
+}
+
+document.getElementById(
+    "currentUserName"
+).innerText =
+currentUser.name;
+
+function getLogs(){
+
+    return JSON.parse(
+        localStorage.getItem("auditLogs")
+    ) || [];
+
+}
+
+function loadLogs(){
+
+    const logs =
+    getLogs();
+
+    const table =
+    document.getElementById(
+        "auditTable"
+    );
+
+    table.innerHTML = "";
+
+    document.getElementById(
+        "totalLogs"
+    ).innerText =
+    logs.length;
+
+    const today =
+    new Date().toLocaleDateString();
+
+    const todayCount =
+    logs.filter(log=>{
+
+        return log.timestamp &&
+        log.timestamp.includes(today);
+
+    }).length;
+
+    document.getElementById(
+        "todayLogs"
+    ).innerText =
+    todayCount;
+
+    logs
+    .slice()
+    .reverse()
+    .forEach((log,index)=>{
+
+        table.innerHTML +=
+        `
+        <tr>
+
+            <td>${index + 1}</td>
+
+            <td>
+                ${log.timestamp}
+            </td>
+
+            <td>
+                ${log.action}
+            </td>
+
+        </tr>
+        `;
+
+    });
+
+}
+
+function clearLogs(){
+
+    if(
+        !confirm(
+            "Clear all audit logs?"
+        )
+    ){
+        return;
+    }
+
+    localStorage.setItem(
+        "auditLogs",
+        JSON.stringify([])
+    );
+
+    loadLogs();
+
+}
+
+function exportLogs(){
+
+    const logs =
+    getLogs();
+
+    const data =
+    JSON.stringify(
+        logs,
+        null,
+        2
+    );
+
+    const blob =
+    new Blob(
+        [data],
+        {
+            type:
+            "application/json"
+        }
+    );
+
+    const url =
+    URL.createObjectURL(blob);
+
+    const a =
+    document.createElement("a");
+
+    a.href = url;
+
+    a.download =
+    "audit_logs.json";
+
+    a.click();
+
+    URL.revokeObjectURL(
+        url
+    );
+
+}
+
+function logout(){
+
+    localStorage.removeItem(
+        "currentUser"
+    );
+
+    window.location.href =
+    "index.html";
+
+}
+
+loadLogs();
+
+</script>
+
+</body>
+</html>

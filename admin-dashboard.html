@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>AidChain - Admin Dashboard</h2>
+
+    <div class="nav-links">
+        <a href="aid-requests.html">Aid Requests</a>
+        <a href="task-assignments.html">Assignments</a>
+        <a href="reports.html">Reports</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="audit-logs.html">Audit Logs</a>
+        <a href="system-monitoring.html">Monitoring</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="page">
+
+    <h1>Administrator Control Panel</h1>
+
+    <div id="welcomeSection"></div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Total Users</h2>
+            <h1 id="totalUsers">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Total Requests</h2>
+            <h1 id="totalRequests">0</h1>
+        </div>
+
+        <div class="stat-card">
+            <h2>Notifications</h2>
+            <h1 id="notificationCount">0</h1>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>System Monitoring Overview</h2>
+
+        <table>
+            <tr>
+                <th>Metric</th>
+                <th>Value</th>
+            </tr>
+
+            <tr>
+                <td>Application Status</td>
+                <td>Operational</td>
+            </tr>
+
+            <tr>
+                <td>Database Status</td>
+                <td>Connected</td>
+            </tr>
+
+            <tr>
+                <td>Storage Type</td>
+                <td>Browser LocalStorage</td>
+            </tr>
+
+            <tr>
+                <td>Current Session</td>
+                <td id="sessionUser"></td>
+            </tr>
+
+            <tr>
+                <td>System Time</td>
+                <td id="systemTime"></td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Recent Notifications</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+            <tbody id="notificationTable"></tbody>
+        </table>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Recent Audit Logs</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Activity</th>
+                </tr>
+            </thead>
+            <tbody id="auditTable"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!currentUser){
+    window.location.href="index.html";
+}
+
+if(currentUser.role !== "Admin"){
+    alert("Unauthorized Access");
+    window.location.href="index.html";
+}
+
+document.getElementById("welcomeSection").innerHTML=
+`<h2>Welcome ${currentUser.name}</h2><p>Role: ${currentUser.role}</p>`;
+
+document.getElementById("sessionUser").innerText=currentUser.name;
+document.getElementById("systemTime").innerText=new Date().toLocaleString();
+
+const users = JSON.parse(localStorage.getItem("users")) || [];
+const requests = JSON.parse(localStorage.getItem("aidRequests")) || [];
+const notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+const auditLogs = JSON.parse(localStorage.getItem("auditLogs")) || [];
+
+document.getElementById("totalUsers").innerText = users.length;
+document.getElementById("totalRequests").innerText = requests.length;
+document.getElementById("notificationCount").innerText = notifications.length;
+
+const notificationTable = document.getElementById("notificationTable");
+
+notifications.slice().reverse().slice(0,10).forEach(item=>{
+notificationTable.innerHTML += `
+<tr>
+<td>${item.timestamp || "-"}</td>
+<td>${item.message}</td>
+</tr>`;
+});
+
+const auditTable = document.getElementById("auditTable");
+
+auditLogs.slice().reverse().slice(0,10).forEach(item=>{
+auditTable.innerHTML += `
+<tr>
+<td>${item.timestamp}</td>
+<td>${item.action}</td>
+</tr>`;
+});
+
+function logout(){
+localStorage.removeItem("currentUser");
+window.location.href="index.html";
+}
+
+</script>
+
+</body>
+</html>
